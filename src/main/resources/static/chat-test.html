@@ -1,0 +1,86 @@
+<!DOCTYPE html>
+
+<html lang="ko">
+<head>
+    <meta charset="UTF-8">
+    <title>WebSocket Chat Test</title>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/sockjs-client/1.6.1/sockjs.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/stomp.js/2.3.3/stomp.min.js"></script>
+</head>
+<body>
+
+<h2>WebSocket 채팅 테스트</h2>
+
+<div>
+    <button onclick="connect()">연결</button>
+    <button onclick="disconnect()">연결 해제</button>
+</div>
+
+<br>
+
+<div>
+    <input type="text" id="roomId" placeholder="roomId (ex: 1)">
+    <input type="text" id="senderId" placeholder="senderId (ex: 100)">
+    <input type="text" id="message" placeholder="메시지 입력">
+    <button onclick="sendMessage()">전송</button>
+</div>
+
+<br>
+
+<h3>수신 메시지</h3>
+<ul id="messages"></ul>
+
+<script>
+
+    let stompClient = null;
+
+    function connect() {
+        const socket = new SockJS('http://localhost:8080/ws-chat');
+        stompClient = Stomp.over(socket);
+
+        stompClient.connect({}, function () {
+
+            const roomId = document.getElementById('roomId').value;
+
+            // 채팅방 구독
+            stompClient.subscribe('/sub/chat/' + roomId, function (msg) {
+                showMessage(JSON.parse(msg.body));
+            });
+
+            console.log('Connected');
+        });
+    }
+
+    function disconnect() {
+        if (stompClient !== null) {
+            stompClient.disconnect();
+        }
+        console.log("Disconnected");
+    }
+
+    function sendMessage() {
+
+        const roomId = document.getElementById('roomId').value;
+        const senderId = document.getElementById('senderId').value;
+        const message = document.getElementById('message').value;
+
+        stompClient.send("/pub/chat.send", {}, JSON.stringify({
+            roomId: Number(roomId),
+            senderId: Number(senderId),
+            content: message
+        }));
+    }
+
+    function showMessage(message) {
+        const ul = document.getElementById('messages');
+        const li = document.createElement('li');
+
+        li.innerText = `[room:${message.roomId}] ${message.senderId} : ${message.content}`;
+
+        ul.appendChild(li);
+    }
+
+</script>
+
+</body>
+</html>
